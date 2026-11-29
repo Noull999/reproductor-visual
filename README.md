@@ -31,6 +31,10 @@ Escuchas lo de siempre (Spotify, SoundCloud, tus carpetas, o cualquier cosa que 
 
 *(Las carátulas de las capturas son inventadas: así se ven con la música de demostración de la Biblioteca.)*
 
+## Descargar
+
+**[Sonix2K 0.1 (beta) para Windows](https://github.com/Noull999/reproductor-visual/releases/latest)**: descarga el `.zip`, descomprímelo y abre `Sonix2K.exe`. No necesita Python. Si Windows muestra «Windows protegió su PC» (la app aún no tiene firma digital): **Más información → Ejecutar de todas formas**.
+
 ## Qué puede hacer
 
 **De dónde suena la música**
@@ -134,7 +138,7 @@ tests/              Pruebas
 | Comunidad: pestaña en la app, repositorio y galería web | ✅ Envíos directo en la web (entrando con GitHub, con cola de aprobación) o por pull request |
 | Visuales con el sonido del PC | ⚠️ Funciona con sonido saliendo por el dispositivo por defecto; con la salida de Windows **silenciada** la captura recibe silencio (la app avisa); falta probarlo con audio real |
 | Nombre e ícono | ✅ Sonix2K |
-| Versión empaquetada (.exe, sin Python) | ✅ De prueba (`python empaque/construir.py`); falta el instalador |
+| Versión empaquetada (.exe, sin Python) | ✅ Publicada como [0.1 beta](https://github.com/Noull999/reproductor-visual/releases/latest) (.zip); falta un instalador y la firma digital |
 | Versión Mac | ⏳ No planificada aún |
 
 Detalle y decisiones en [PLAN.md](PLAN.md).
