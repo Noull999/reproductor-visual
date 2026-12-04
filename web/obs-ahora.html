@@ -5,9 +5,11 @@
 <title>Sonix2K · Ahora suena (OBS)</title>
 <link rel="stylesheet" href="fonts/geist.css">
 <link rel="stylesheet" href="fonts/dosmil.css">
+<link rel="stylesheet" href="fonts/pixel.css">
+<link rel="stylesheet" href="fonts/extra.css">
 <style>
   /* Widget "Ahora suena" para OBS (fuente de navegador, fondo transparente). Opciones en el enlace:
-     ?color=3dff7a  acento · &fondo=0  sin tarjeta · &barras=0  sin espectro */
+     ?color=3dff7a  acento · &estilo=lcd|vidrio|terminal|cromo|pixel · &fondo=0  sin tarjeta · &barras=0  sin espectro */
   html, body { margin: 0; background: transparent; overflow: hidden; }
   body { --acento: #3dff7a; font-family: Geist, system-ui, sans-serif; color: #f2f5f3; padding: 12px; }
   #w { display: flex; align-items: center; gap: 18px; padding: 14px 18px 14px 14px; border-radius: 18px; max-width: 760px;
@@ -27,6 +29,23 @@
   #prog i { display: block; height: 100%; width: 0; background: var(--acento); box-shadow: 0 0 8px var(--acento); }
   #esp { width: 150px; height: 84px; flex: none; }
   body.sin-barras #esp { display: none; }
+  /* Estilos que combinan con las plantillas */
+  body.e-vidrio #w { border-radius: 30px; background: linear-gradient(180deg, rgba(255,255,255,.34), rgba(255,255,255,.08) 55%, rgba(255,255,255,.16));
+    border: 1px solid rgba(255,255,255,.6); box-shadow: inset 0 1px 0 rgba(255,255,255,.8), 0 10px 30px rgba(0,40,80,.35), 0 0 30px color-mix(in srgb, var(--acento) 30%, transparent); }
+  body.e-vidrio #car { border-radius: 50%; } body.e-vidrio #tit, body.e-vidrio #art { text-shadow: 0 1px 3px rgba(0,30,60,.6); }
+  body.e-vidrio #et { font: 600 13px/1 'Baloo 2', Geist, sans-serif; letter-spacing: .18em; color: #fff; text-shadow: 0 0 10px var(--acento); }
+  body.e-terminal #w { border-radius: 0; background: rgba(2,6,3,.92); border: 1px solid var(--acento); box-shadow: 0 0 18px color-mix(in srgb, var(--acento) 35%, transparent); }
+  body.e-terminal #car { border-radius: 0; filter: grayscale(1) contrast(1.2); image-rendering: pixelated; }
+  body.e-terminal #tit, body.e-terminal #art { font-family: VT323, monospace; font-weight: 400; color: var(--acento); }
+  body.e-terminal #tit { font-size: 34px; } body.e-terminal #tit::before { content: '> '; opacity: .6; } body.e-terminal #art { font-size: 22px; } body.e-terminal #art::before { content: '# '; opacity: .5; }
+  body.e-terminal #prog { border-radius: 0; height: 6px; }
+  body.e-cromo #w { border-radius: 14px; background: linear-gradient(160deg, #1d2128, #5b6472 38%, #d9dee6 50%, #4b535f 62%, #171a20); border: 1px solid #cfd6df;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.7), 0 10px 30px rgba(0,0,0,.6), 0 0 26px color-mix(in srgb, var(--acento) 25%, transparent); }
+  body.e-cromo #tit { font-family: Orbitron, Geist, sans-serif; letter-spacing: .04em; background: linear-gradient(180deg, #fff, #9aa6b4 48%, #fff 52%, #c9d1db); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 1px 1px rgba(0,0,0,.8)); }
+  body.e-cromo #art { text-shadow: 0 1px 2px rgba(0,0,0,.9); opacity: .9; } body.e-cromo #et { color: #fff; text-shadow: 0 0 8px var(--acento), 0 1px 2px #000; }
+  body.e-pixel #w { border-radius: 0; background: rgba(10,8,14,.92); border: 4px solid var(--acento); box-shadow: 6px 6px 0 rgba(0,0,0,.6); }
+  body.e-pixel #car { border-radius: 0; image-rendering: pixelated; } body.e-pixel #prog { border-radius: 0; height: 8px; }
+  body.e-pixel #tit { font: 400 26px/1.2 'Pixelify Sans', monospace; } body.e-pixel #art { font: 400 14px/1.4 Silkscreen, monospace; } body.e-pixel #et { font: 400 12px/1 Silkscreen, monospace; letter-spacing: .1em; }
 </style>
 </head>
 <body class="vacio">
@@ -42,6 +61,8 @@ const q = new URLSearchParams(location.search), $ = (id) => document.getElementB
 if (/^[0-9a-f]{6}$/i.test(q.get("color") || "")) raiz.setProperty("--acento", "#" + q.get("color"));
 if (q.get("fondo") === "0") document.body.classList.add("sin-fondo");
 if (q.get("barras") === "0") document.body.classList.add("sin-barras");
+const estilo = ["vidrio", "terminal", "cromo", "pixel"].includes(q.get("estilo")) ? q.get("estilo") : "lcd";
+document.body.classList.add("e-" + estilo);
 const acento = () => getComputedStyle(document.body).getPropertyValue("--acento").trim() || "#3dff7a";
 const pedir = (u) => fetch(u, { cache: "no-store" }).then(r => r.json());
 let estado = { hay: false }, visto = performance.now(), esp = new Uint8Array(512), ultimaCar = "";
@@ -67,13 +88,15 @@ function cuadro() {
   const pos = estado.posicion + (estado.sonando ? (performance.now() - visto) / 1000 : 0);
   $("prog").firstChild.style.width = estado.duracion ? Math.min(100, pos / estado.duracion * 100).toFixed(2) + "%" : "0%";
   g.clearRect(0, 0, c.width, c.height); g.fillStyle = acento(); g.shadowColor = acento(); g.shadowBlur = 10;
-  const w = c.width / N;
+  const w = c.width / N, bloques = estilo === "pixel" || estilo === "terminal";
+  if (bloques) g.shadowBlur = 0;
   for (let i = 0; i < N; i++) {
     const a = Math.floor(2 * Math.pow(140, i / N)), b = Math.max(a + 1, Math.floor(2 * Math.pow(140, (i + 1) / N)));
     let s = 0; for (let k = a; k < b; k++) s += esp[k]; const v = Math.pow(s / (b - a) / 255, 1.6);
     alturas[i] = Math.max(v, alturas[i] * .86);
     const h = Math.max(4, alturas[i] * c.height);
-    g.fillRect(i * w + 3, c.height - h, w - 6, h);
+    if (bloques) { for (let y = c.height - 10; y > c.height - h; y -= 12) g.fillRect(i * w + 3, y, w - 6, 9); }   // en bloques, como un ecualizador viejo
+    else g.fillRect(i * w + 3, c.height - h, w - 6, h);
   }
   requestAnimationFrame(cuadro);
 }

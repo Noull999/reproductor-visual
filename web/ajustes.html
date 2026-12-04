@@ -20,6 +20,9 @@
   .obs-fila code { font-size: 12px; word-break: break-all; padding: 8px 10px; border-radius: 8px; background: rgba(255,255,255,.06); user-select: all; }
   .obs-fila select { justify-self: start; background: rgba(255,255,255,.08); color: var(--texto); color-scheme: dark; border: 1px solid var(--borde); border-radius: 10px; padding: 6px 10px; font: inherit; }
   .obs-fila option { background: #1a1214; color: #fff; }
+  .obs-opciones { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; color: var(--texto) !important; font-size: 14px !important; }
+  .obs-opciones select { background: rgba(255,255,255,.08); color: var(--texto); color-scheme: dark; border: 1px solid var(--borde); border-radius: 10px; padding: 5px 8px; font: inherit; }
+  .obs-opciones input[type=color] { width: 38px; height: 28px; border: 0; background: none; padding: 0; vertical-align: middle; }
   .fila { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
   h2 { font-size: 19px; font-weight: 600; margin: 0; display: flex; gap: 10px; align-items: center; }
   .estado { display: inline-flex; align-items: center; gap: 7px; color: var(--suave); }
@@ -88,6 +91,7 @@
     <div class="fila"><h2>🎥 Para streamers (OBS)</h2></div>
     <p>Agrega en OBS una <b>Fuente de navegador</b> con estos enlaces. Siguen lo que suena en el PC (Spotify, YouTube, Serato…) mientras Sonix2K está abierta. Ponle a la fuente el tamaño que quieras y deja marcado «Apagar la fuente cuando no esté visible».</p>
     <div class="obs-fila"><b>Ahora suena</b><span>Carátula, título y espectro sobre tu juego o cámara (fondo transparente). Tamaño sugerido: 800 × 160.</span>
+      <span class="obs-opciones"><label>Estilo <select id="obsEstilo" aria-label="Estilo del widget"><option value="auto">Automático (como el fondo)</option><option value="lcd">LCD</option><option value="vidrio">Vidrio (Aero)</option><option value="terminal">Terminal (ASCII)</option><option value="cromo">Cromo</option><option value="pixel">Pixel</option></select></label><label>Color <input type="color" id="obsColor" aria-label="Color del widget"></label><label><input type="checkbox" id="obsColorAuto" checked> el de la plantilla</label></span>
       <code id="urlAhora"></code><button class="btn vidrio pastilla" data-copiar="urlAhora">Copiar</button></div>
     <div class="obs-fila"><b>Fondo animado</b><span>Una plantilla a pantalla completa, sin controles, con la variante que elegiste en la Biblioteca. Tamaño sugerido: 1920 × 1080.</span>
       <select id="obsPlantilla" aria-label="Plantilla para el fondo de OBS"></select>
@@ -166,7 +170,6 @@ marcarTema();
 // ---- OBS: enlaces para la fuente de navegador. La variante y los ajustes de la plantilla viajan en el enlace (OBS tiene su propio almacenamiento) ----
 (function obs() {
   const base = location.origin, sel = $("obsPlantilla");
-  $("urlAhora").textContent = `${base}/obs-ahora.html`;
   PLANTILLAS.forEach(p => sel.appendChild(new Option(p.nombre, p.id)));
   try { const ultima = localStorage.getItem("biblioteca-plantilla"); if (ultima && PLANTILLAS.some(p => p.id === ultima)) sel.value = ultima; } catch (e) {}
   const pintar = () => {
@@ -175,7 +178,18 @@ marcarTema();
     const url = `${base}/${p.pagina}${p.pagina.includes("?") ? "&" : "?"}obs=1`;
     $("urlFondo").textContent = Object.keys(ajustes).length ? `${url}&ajustes=${encodeURIComponent(JSON.stringify(ajustes))}` : url;
   };
-  sel.onchange = pintar; pintar();
+  // el widget combina con la plantilla del fondo: su estilo y el color de la variante elegida
+  const ESTILO_DE = { ascii: "terminal", pixel: "pixel", cromo: "cromo", aero: "vidrio", liquido: "vidrio", headspace: "vidrio" };
+  const pintarAhora = () => {
+    const p = PLANTILLAS.find(x => x.id === sel.value), x = elegida[p.id];
+    const estilo = $("obsEstilo").value === "auto" ? (ESTILO_DE[p.id] || "lcd") : $("obsEstilo").value;
+    if ($("obsColorAuto").checked && x && /^#[0-9a-f]{6}$/i.test(x.color || "")) $("obsColor").value = x.color;
+    $("obsColor").disabled = $("obsColorAuto").checked;
+    $("urlAhora").textContent = `${base}/obs-ahora.html?estilo=${estilo}&color=${$("obsColor").value.slice(1)}`;
+  };
+  if (!$("obsColor").value || $("obsColor").value === "#000000") $("obsColor").value = "#3dff7a";
+  ["obsEstilo", "obsColor", "obsColorAuto"].forEach(id => $(id).addEventListener("input", pintarAhora));
+  sel.onchange = () => { pintar(); pintarAhora(); }; pintar(); pintarAhora();
   document.querySelectorAll("[data-copiar]").forEach(b => b.onclick = async () => {
     try { await navigator.clipboard.writeText($(b.dataset.copiar).textContent); b.textContent = "¡Copiado!"; setTimeout(() => { b.textContent = "Copiar"; }, 1500); }
     catch (e) { aviso("No se pudo copiar: selecciona el enlace y cópialo a mano."); }
