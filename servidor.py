@@ -5,6 +5,8 @@ de tus carpetas. La música admite "Range" para poder adelantar la canción.
 Solo entrega archivos de audio que estén dentro de las carpetas elegidas: ninguna
 página puede pedirle otro archivo del equipo.
 """
+import json
+import logging
 import mimetypes
 import os
 import threading
@@ -24,6 +26,8 @@ mimetypes.add_type("video/webm", ".webm")
 
 carpetas_permitidas: list[Path] = []
 CARPETA_IMAGENES = Path.home() / ".visualizador" / "imagenes"   # fondos que sube la persona
+logger = logging.getLogger(__name__)
+PROVEEDOR = None   # la Api de la app (pc_estado, pc_espectro): la pone app.main para que OBS pueda leer lo que suena
 PUERTO = 47831   # fijo: el navegador guarda las preferencias (colores, skins…) por puerto; uno al azar las borraba en cada arranque
 
 
@@ -59,6 +63,8 @@ class Manejador(SimpleHTTPRequestHandler):
 
     def do_GET(self):
         url = urlparse(self.path)
+        if url.path in ("/api/ahora", "/api/espectro"):   # para OBS: solo lectura; sin CORS, otra web no puede leerlo
+            return self._api(url.path)
         if url.path == "/musica":
             return self._musica(parse_qs(url.query).get("r", [""])[0])
         if url.path == "/skin":
@@ -68,6 +74,21 @@ class Manejador(SimpleHTTPRequestHandler):
         if url.path == "/caratula":
             return self._caratula(parse_qs(url.query).get("r", [""])[0])
         return super().do_GET()
+
+    def _api(self, ruta):
+        if PROVEEDOR is None:
+            return self.send_error(503)
+        try:
+            datos = PROVEEDOR.pc_estado() if ruta == "/api/ahora" else PROVEEDOR.pc_espectro()
+        except Exception:
+            logger.exception("OBS: no se pudo leer %s", ruta)
+            return self.send_error(500)
+        cuerpo = json.dumps(datos, ensure_ascii=False).encode("utf-8")
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(cuerpo)))
+        self.end_headers()
+        self.wfile.write(cuerpo)
 
     def _musica(self, ruta):
         p = permitido(ruta)

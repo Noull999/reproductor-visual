@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Sonix2K · Ahora suena (OBS)</title>
+<link rel="stylesheet" href="fonts/geist.css">
+<link rel="stylesheet" href="fonts/dosmil.css">
+<style>
+  /* Widget "Ahora suena" para OBS (fuente de navegador, fondo transparente). Opciones en el enlace:
+     ?color=3dff7a  acento · &fondo=0  sin tarjeta · &barras=0  sin espectro */
+  html, body { margin: 0; background: transparent; overflow: hidden; }
+  body { --acento: #3dff7a; font-family: Geist, system-ui, sans-serif; color: #f2f5f3; padding: 12px; }
+  #w { display: flex; align-items: center; gap: 18px; padding: 14px 18px 14px 14px; border-radius: 18px; max-width: 760px;
+       background: linear-gradient(135deg, rgba(14,17,20,.86), rgba(8,10,12,.78)); border: 1px solid color-mix(in srgb, var(--acento) 45%, transparent);
+       box-shadow: 0 10px 30px rgba(0,0,0,.45), 0 0 26px color-mix(in srgb, var(--acento) 18%, transparent);
+       transition: opacity .6s, transform .6s; }
+  body.sin-fondo #w { background: none; border-color: transparent; box-shadow: none; }
+  body.vacio #w { opacity: 0; transform: translateY(8px); }
+  #car { width: 104px; height: 104px; border-radius: 12px; object-fit: cover; flex: none; background: #111;
+         box-shadow: 0 0 0 2px color-mix(in srgb, var(--acento) 60%, transparent), 0 0 calc(10px + var(--b, 0) * 26px) color-mix(in srgb, var(--acento) 55%, transparent);
+         transform: scale(calc(1 + var(--b, 0) * .05)); }
+  #txt { min-width: 0; flex: 1; }
+  #et { font: 400 20px/1 VT323, monospace; letter-spacing: .12em; color: var(--acento); text-shadow: 0 0 10px color-mix(in srgb, var(--acento) 60%, transparent); }
+  #tit { font-size: 26px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 4px; }
+  #art { font-size: 17px; opacity: .75; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #prog { height: 4px; border-radius: 4px; background: rgba(255,255,255,.12); margin-top: 10px; overflow: hidden; }
+  #prog i { display: block; height: 100%; width: 0; background: var(--acento); box-shadow: 0 0 8px var(--acento); }
+  #esp { width: 150px; height: 84px; flex: none; }
+  body.sin-barras #esp { display: none; }
+</style>
+</head>
+<body class="vacio">
+<div id="w">
+  <img id="car" alt="">
+  <div id="txt"><div id="et">AHORA SUENA</div><div id="tit"></div><div id="art"></div><div id="prog"><i></i></div></div>
+  <canvas id="esp" width="300" height="168"></canvas>
+</div>
+<script src="ritmo.js"></script>
+<script>
+"use strict";
+const q = new URLSearchParams(location.search), $ = (id) => document.getElementById(id), raiz = document.body.style;
+if (/^[0-9a-f]{6}$/i.test(q.get("color") || "")) raiz.setProperty("--acento", "#" + q.get("color"));
+if (q.get("fondo") === "0") document.body.classList.add("sin-fondo");
+if (q.get("barras") === "0") document.body.classList.add("sin-barras");
+const acento = () => getComputedStyle(document.body).getPropertyValue("--acento").trim() || "#3dff7a";
+const pedir = (u) => fetch(u, { cache: "no-store" }).then(r => r.json());
+let estado = { hay: false }, visto = performance.now(), esp = new Uint8Array(512), ultimaCar = "";
+
+async function vigilar() {
+  try { estado = await pedir("/api/ahora"); visto = performance.now(); } catch (e) { estado = { hay: false }; }
+  const hay = !!(estado.hay && estado.titulo);
+  document.body.classList.toggle("vacio", !hay);
+  if (hay) {
+    $("tit").textContent = estado.titulo; $("art").textContent = estado.artista || estado.app || "";
+    if (estado.caratula !== ultimaCar) { ultimaCar = estado.caratula || ""; $("car").src = ultimaCar || "img/sonix2k.png"; }
+  }
+  setTimeout(vigilar, 1000);
+}
+async function escuchar() {
+  try { const r = await pedir("/api/espectro"); if (r.espectro && r.espectro.length) esp = Uint8Array.from(r.espectro); } catch (e) {}
+  setTimeout(escuchar, 40);
+}
+const ritmo = Ritmo.crear(), c = $("esp"), g = c.getContext("2d"), N = 16, alturas = new Float32Array(N);
+function cuadro() {
+  const e = ritmo(esp, performance.now() / 1000);
+  raiz.setProperty("--b", Math.max(e.bombo, 0).toFixed(3));
+  const pos = estado.posicion + (estado.sonando ? (performance.now() - visto) / 1000 : 0);
+  $("prog").firstChild.style.width = estado.duracion ? Math.min(100, pos / estado.duracion * 100).toFixed(2) + "%" : "0%";
+  g.clearRect(0, 0, c.width, c.height); g.fillStyle = acento(); g.shadowColor = acento(); g.shadowBlur = 10;
+  const w = c.width / N;
+  for (let i = 0; i < N; i++) {
+    const a = Math.floor(2 * Math.pow(140, i / N)), b = Math.max(a + 1, Math.floor(2 * Math.pow(140, (i + 1) / N)));
+    let s = 0; for (let k = a; k < b; k++) s += esp[k]; const v = Math.pow(s / (b - a) / 255, 1.6);
+    alturas[i] = Math.max(v, alturas[i] * .86);
+    const h = Math.max(4, alturas[i] * c.height);
+    g.fillRect(i * w + 3, c.height - h, w - 6, h);
+  }
+  requestAnimationFrame(cuadro);
+}
+vigilar(); escuchar(); requestAnimationFrame(cuadro);
+</script>
+</body>
+</html>

@@ -6,10 +6,19 @@
 const R = (() => {
   const $ = (id) => document.getElementById(id);
   const q = new URLSearchParams(location.search);
-  const fuente = q.get("fuente") || sessionStorage.getItem("fuente") || "soundcloud";
+  const obs = q.get("obs") === "1";   // fuente de navegador de OBS: sigue lo que suena en el PC, sin la ventana de la app
+  if (obs && !window.pywebview) {
+    const pedir = (u) => fetch(u, { cache: "no-store" }).then(r => r.json()).catch(() => ({ hay: false, espectro: [] }));
+    window.pywebview = { api: { pc_estado: () => pedir("/api/ahora"), pc_espectro: () => pedir("/api/espectro"), pc_control: async () => false } };
+    try {   // la variante y los ajustes elegidos en la app viajan en el enlace (OBS tiene su propio almacenamiento)
+      const a = JSON.parse(q.get("ajustes") || "{}");
+      Object.entries(a).slice(0, 30).forEach(([k, v]) => { if (/^[a-z0-9-]{1,40}$/.test(k) && typeof v === "string" && v.length < 4000) localStorage.setItem(k, v); });
+    } catch (e) {}
+  }
+  const fuente = obs ? "pc" : q.get("fuente") || sessionStorage.getItem("fuente") || "soundcloud";
   const carpeta = q.get("carpeta") || sessionStorage.getItem("carpeta") || "";   // en Spotify: la lista elegida
   const demo = fuente === "demo";   // vista previa en vivo de la Biblioteca: música inventada, sin cuentas ni audio
-  if (!demo) {   // el demo vive en un iframe que comparte sessionStorage con la Biblioteca: no debe pisar su fuente
+  if (!demo && !obs) {   // el demo vive en un iframe que comparte sessionStorage con la Biblioteca: no debe pisar su fuente
     sessionStorage.setItem("fuente", fuente);
     if (carpeta) sessionStorage.setItem("carpeta", carpeta);
   }
@@ -386,7 +395,7 @@ const R = (() => {
     });
     cadaCuadro(() => {
       const sonando = remoto ? pcEstado.sonando : !audio.paused;
-      document.body.classList.toggle("inactivo", soloVisual && sonando && performance.now() - ultimoMovimiento > 3000);
+      document.body.classList.toggle("inactivo", obs || (soloVisual && sonando && performance.now() - ultimoMovimiento > 3000));   // en OBS, siempre sin controles
     });
     cadaCuadro(() => {
       const d = remoto ? pcEstado.duracion : audio.duration;

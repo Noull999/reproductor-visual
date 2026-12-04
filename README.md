@@ -70,6 +70,11 @@ Cada plantilla se puede hacer de **piezas** que se arrastran y se estiran sobre 
 - **Crear una libre:** parte de una base (en blanco, reproductor central, con lista) y agrega lo que quieras.
 - **Personalización:** fondo (haz, túnel, burbujas, luces, estrellas de píxel, carátula desenfocada, degradado, color o imagen), visuales (barras, bloques de píxel, segmentos LCD, onda, círculo, con opción de reflejo e intensidad), estilo de paneles (vidrio, metal, gel, píxel, liso) con deformación del vidrio opcional, acento fijo o tomado de la carátula, y más de 15 letras. También hay fondos MilkDrop, Frutiger Aero, cromo líquido, pompas, ASCII y tu imagen líquida; una segunda capa que se mezcla encima; acabados (cine, VHS, sueño, vivo); pieles para los controles, y efectos de texto (sombra, brillo, contorno, neón, cromo, burbuja). Cada pieza tiene sus opciones: carátula (cuadrada, redondeada, círculo, vinilo que gira; efecto normal, duotono, pixelada o blanco y negro; inclinación), título y artista (tamaño, alineación, mayúsculas, letra y color propios), barra (línea, onda real del tema o segmentos), botones, lista (con o sin carátulas y números) y opacidad.
 
+**Para streamers (OBS)**
+En *Ajustes → Para streamers (OBS)* hay dos enlaces para una **Fuente de navegador** de OBS: **Ahora suena** (carátula, título, avance y espectro, con fondo transparente; opciones `?color=3dff7a`, `&fondo=0` y `&barras=0`) y **Fondo animado** (cualquier plantilla a pantalla completa, sin controles, con la variante elegida en la Biblioteca). Siguen lo que suena en el PC mientras Sonix2K está abierta.
+
+**Pruébala sin instalar:** la [demo en el navegador](https://reproductor-comunidad.vercel.app/demo/) muestra las plantillas con música de prueba.
+
 **Compartir y Comunidad**
 - Una plantilla hecha en el Editor se exporta como **un solo archivo `.plantilla`** (configuración + imágenes). Para las incluidas, **«Exportar mis ajustes»** guarda tu variante, tu color, tus controles y tus imágenes. Se importan con el mismo botón. Son solo datos: no llevan código ni tus cuentas.
 - La pestaña **Comunidad** lista, busca e instala las plantillas que comparte la gente: las del repositorio [reproductor-comunidad](https://github.com/Noull999/reproductor-comunidad) y las que se envían directo en la [web de la comunidad](https://reproductor-comunidad.vercel.app) (ya aprobadas).

@@ -527,6 +527,7 @@ def main():
     if sys.platform != "win32":
         logger.warning("Por ahora la app está pensada para Windows.")
     api = Api()
+    servidor.PROVEEDOR = api   # OBS lee lo que suena por el servidor local (ver web/obs-ahora.html)
     puerto = servidor.iniciar(api.cfg.get("carpetas") or [])
     webview.create_window("Sonix2K", f"http://127.0.0.1:{puerto}/index.html", js_api=api,
                           width=1280, height=800, min_size=(900, 600), background_color="#070405")
