@@ -51,7 +51,7 @@ const PLANTILLAS = [
     grupos: [["terminal", "Terminal"], ["psicodelico", "Psicodélico"], ["juegos", "Juegos"]].map(([t, tn]) => ({ titulo: `Tema ${tn}`,
       items: Propias.INCLUIDAS.ascii.colores.map(([n, c]) => v(`${tn} · ${n}`, c, `ascii-${t}-${n.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "")}`, { tema: t, color: c })) })) },
   { id: "pixel", nombre: "Pixel", pagina: "pixel.html", predeterminada: "Sangre",
-    desc: "8 bits: espectro en bloques y carátula pixelada, con paletas de color a elegir.",
+    desc: "8 bits: un paisaje en capas distinto por paleta (bosque, ciudad, rejilla vaporwave, lluvia Matrix, nieve, dunas) que se lanza con el bombo, con espectro en bloques y carátula pixelada.",
     guardar: (x) => ({ "paleta-pixel": x.nombre }),
     grupos: [{ titulo: "Paleta", items: [v("Sangre", "#e8452c", "pixel-sangre"), v("Game Boy", "#9bbc0f", "pixel-game-boy"), v("NES", "#e40058", "pixel-nes"), v("Vaporwave", "#ff71ce", "pixel-vaporwave"), v("Matrix", "#39ff6a", "pixel-matrix"), v("Hielo", "#8fe3ff", "pixel-hielo"), v("Ámbar", "#ffb000", "pixel-ambar")] }] },
 ];
